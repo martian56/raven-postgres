@@ -1,7 +1,29 @@
 import std.string
 from std.test import assert_eq_int, assert_eq_str, assert_msg, assert_true
 from "./lib" import bind_statement_message, extended_query_named, parse_named_message
-from "./lib" import authentication_method, bind_message, bind_message_optional, chr, digits_to_int, frame, int16_be, int32_be, parse_affected, parse_data_row, parse_data_row_checked, parse_error, parse_message, parse_parameter_status, parse_row_description, parse_row_description_checked, read_int16_be, read_int32_be, startup_message, validate_bind_params, validate_cstring
+from "./lib" import (
+    authentication_method,
+    bind_message,
+    bind_message_optional,
+    chr,
+    digits_to_int,
+    frame,
+    int16_be,
+    int32_be,
+    parse_affected,
+    parse_data_row,
+    parse_data_row_checked,
+    parse_error,
+    parse_message,
+    parse_parameter_status,
+    parse_row_description,
+    parse_row_description_checked,
+    read_int16_be,
+    read_int32_be,
+    startup_message,
+    validate_bind_params,
+    validate_cstring,
+)
 
 fun zeroes(count: int) -> str {
     var out = ""
