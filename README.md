@@ -33,7 +33,7 @@ not need `libpq`, a C compiler, or another native dependency.
 
 ## Requirements
 
-- Raven 3.0.0 or newer.
+- Raven 3.9.0 or newer.
 - A PostgreSQL `pg_hba.conf` rule using `trust` or `password` authentication.
 
 The Docker environment included in this repository configures `password`
@@ -45,7 +45,7 @@ In `rv.toml`:
 
 ```toml
 [dependencies]
-"github.com/martian56/raven-postgres" = "v0.3.1"
+"github.com/martian56/raven-postgres" = "v0.5.0"
 ```
 
 ## Quick start

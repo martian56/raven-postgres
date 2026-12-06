@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0 - 2026-12-06
+
+- Built and tested with Raven 3.9.0; requires Raven 3.9.0 or newer.
+
 ## 0.4.0 - 2026-11-23
 
 - Cache parameterized queries as named prepared statements per connection, so repeated queries skip parsing and can use a generic plan. A stale statement is prepared again and retried once. `set_statement_cache(false)` turns it off for transaction-mode poolers, and `cached_statements()` reports the count.
