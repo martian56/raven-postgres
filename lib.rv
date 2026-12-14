@@ -111,7 +111,7 @@ fun read_int32_be(s: str, off: int) -> int {
 // Index of the next NUL byte at or after `from`, or the length if none.
 fun find_nul(s: str, from: int) -> int {
     var i = from
-    let n = s.length()
+    let n = s.byte_len()
     while i < n {
         if __str_byte_at(s, i) == 0 {
             return i
@@ -123,7 +123,7 @@ fun find_nul(s: str, from: int) -> int {
 
 // Parse a run of ASCII digits into an int; any non-digit yields 0.
 fun digits_to_int(s: str) -> int {
-    let n = s.length()
+    let n = s.byte_len()
     if n == 0 {
         return 0
     }
@@ -157,7 +157,7 @@ fun validate_cstring(label: str, value: str) -> Result[bool, Error] {
 // Build a typed frontend message: the type byte, an int32 length covering the
 // length field and the payload, then the payload.
 fun frame(mtype: str, payload: str) -> str {
-    return mtype.concat(int32_be(4 + payload.length())).concat(payload)
+    return mtype.concat(int32_be(4 + payload.byte_len())).concat(payload)
 }
 
 // The startup packet (it has no type byte): protocol 3.0 then NUL-terminated
@@ -167,7 +167,7 @@ fun startup_message(user: str, database: str) -> str {
     body = body.concat(cstr("user")).concat(cstr(user))
     body = body.concat(cstr("database")).concat(cstr(database))
     body = body.concat(chr(0))
-    return int32_be(4 + body.length()).concat(body)
+    return int32_be(4 + body.byte_len()).concat(body)
 }
 
 // Read exactly `n` bytes, looping until they all arrive. A clean EOF is an
@@ -177,19 +177,19 @@ fun read_exact(stream: TcpStream, n: int) -> Result[str, Error] {
     var have = 0
     while have < n {
         let chunk = stream.read(n - have)?
-        if chunk.length() == 0 {
+        if chunk.byte_len() == 0 {
             return Err(error_kind("postgres", "connection closed by server"))
         }
         buf = buf.concat(chunk)
-        have = have + chunk.length()
+        have = have + chunk.byte_len()
     }
     return Ok(buf)
 }
 
 fun write_all(stream: TcpStream, data: str) -> Result[int, Error] {
     var written = 0
-    while written < data.length() {
-        let count = stream.write(data.substring(written, data.length()))?
+    while written < data.byte_len() {
+        let count = stream.write(data.byte_slice(written, data.byte_len()))?
         if count <= 0 {
             return Err(error_kind("postgres", "connection stopped accepting message bytes"))
         }
@@ -263,7 +263,7 @@ fun bind_statement_message(statement: str, params: list[Option[str]]) -> str {
     for p in params {
         match p {
             case Some(value) {
-                payload = payload.concat(int32_be(value.length())).concat(value)
+                payload = payload.concat(int32_be(value.byte_len())).concat(value)
             }
             case None {
                 payload = payload.concat(int32_be(4294967295))
@@ -281,7 +281,7 @@ fun validate_bind_params(params: list[Option[str]]) -> Result[bool, Error] {
     for param in params {
         match param {
             case Some(value) {
-                if value.length() > 2147483647 {
+                if value.byte_len() > 2147483647 {
                     return Err(error_kind("postgres", "bind parameter exceeds the protocol limit"))
                 }
             }
@@ -349,7 +349,7 @@ fun sync_message() -> str {
 // by a zero type byte. We surface severity, SQLSTATE code, and message.
 fun parse_error(payload: str) -> Error {
     var off = 0
-    let n = payload.length()
+    let n = payload.byte_len()
     var message = ""
     var code = ""
     var severity = ""
@@ -360,7 +360,7 @@ fun parse_error(payload: str) -> Error {
         } else {
             off = off + 1
             let end = find_nul(payload, off)
-            let val = payload.substring(off, end)
+            let val = payload.byte_slice(off, end)
             if ftype == 77 {
                 message = val
             }
@@ -378,21 +378,21 @@ fun parse_error(payload: str) -> Error {
 
 fun parse_parameter_status(payload: str) -> Result[ParameterStatus, Error] {
     let name_end = find_nul(payload, 0)
-    if name_end >= payload.length() {
+    if name_end >= payload.byte_len() {
         return Err(error_kind("postgres", "malformed ParameterStatus message"))
     }
     let value_start = name_end + 1
     let value_end = find_nul(payload, value_start)
-    if value_end >= payload.length() {
+    if value_end >= payload.byte_len() {
         return Err(error_kind("postgres", "malformed ParameterStatus message"))
     }
-    if value_end + 1 != payload.length() {
+    if value_end + 1 != payload.byte_len() {
         return Err(error_kind("postgres", "ParameterStatus message has trailing data"))
     }
     return Ok(
         ParameterStatus(
-            name: payload.substring(0, name_end),
-            value: payload.substring(value_start, value_end),
+            name: payload.byte_slice(0, name_end),
+            value: payload.byte_slice(value_start, value_end),
         ),
     )
 }
@@ -406,7 +406,7 @@ fun parse_row_description(payload: str) -> list[str] {
     var i = 0
     while i < count {
         let end = find_nul(payload, off)
-        cols.push(payload.substring(off, end))
+        cols.push(payload.byte_slice(off, end))
         off = end + 1 + 18
         i = i + 1
     }
@@ -414,7 +414,7 @@ fun parse_row_description(payload: str) -> list[str] {
 }
 
 fun parse_row_description_checked(payload: str) -> Result[list[str], Error] {
-    if payload.length() < 2 {
+    if payload.byte_len() < 2 {
         return Err(error_kind("postgres", "truncated RowDescription message"))
     }
     let cols: list[str] = []
@@ -423,14 +423,14 @@ fun parse_row_description_checked(payload: str) -> Result[list[str], Error] {
     var i = 0
     while i < count {
         let end = find_nul(payload, off)
-        if end >= payload.length() or end + 1 + 18 > payload.length() {
+        if end >= payload.byte_len() or end + 1 + 18 > payload.byte_len() {
             return Err(error_kind("postgres", "truncated RowDescription field"))
         }
-        cols.push(payload.substring(off, end))
+        cols.push(payload.byte_slice(off, end))
         off = end + 1 + 18
         i = i + 1
     }
-    if off != payload.length() {
+    if off != payload.byte_len() {
         return Err(error_kind("postgres", "RowDescription message has trailing data"))
     }
     return Ok(cols)
@@ -451,7 +451,7 @@ fun parse_data_row(payload: str) -> Row {
             values.push("")
             nulls.push(true)
         } else {
-            values.push(payload.substring(off, off + len))
+            values.push(payload.byte_slice(off, off + len))
             nulls.push(false)
             off = off + len
         }
@@ -461,7 +461,7 @@ fun parse_data_row(payload: str) -> Row {
 }
 
 fun parse_data_row_checked(payload: str) -> Result[Row, Error] {
-    if payload.length() < 2 {
+    if payload.byte_len() < 2 {
         return Err(error_kind("postgres", "truncated DataRow message"))
     }
     let values: list[str] = []
@@ -470,7 +470,7 @@ fun parse_data_row_checked(payload: str) -> Result[Row, Error] {
     var off = 2
     var i = 0
     while i < count {
-        if off + 4 > payload.length() {
+        if off + 4 > payload.byte_len() {
             return Err(error_kind("postgres", "truncated DataRow column length"))
         }
         let len = read_int32_be(payload, off)
@@ -479,16 +479,16 @@ fun parse_data_row_checked(payload: str) -> Result[Row, Error] {
             values.push("")
             nulls.push(true)
         } else {
-            if off + len > payload.length() {
+            if off + len > payload.byte_len() {
                 return Err(error_kind("postgres", "truncated DataRow column value"))
             }
-            values.push(payload.substring(off, off + len))
+            values.push(payload.byte_slice(off, off + len))
             nulls.push(false)
             off = off + len
         }
         i = i + 1
     }
-    if off != payload.length() {
+    if off != payload.byte_len() {
         return Err(error_kind("postgres", "DataRow message has trailing data"))
     }
     return Ok(Row(values: values, nulls: nulls))
@@ -498,8 +498,8 @@ fun parse_data_row_checked(payload: str) -> Result[Row, Error] {
 // count is the last whitespace-separated token when it is numeric, else 0.
 fun parse_affected(payload: str) -> int {
     let end = find_nul(payload, 0)
-    let tag = payload.substring(0, end)
-    var i = tag.length() - 1
+    let tag = payload.byte_slice(0, end)
+    var i = tag.byte_len() - 1
     var start = 0
     while i >= 0 {
         if __str_byte_at(tag, i) == 32 {
@@ -509,7 +509,7 @@ fun parse_affected(payload: str) -> int {
             i = i - 1
         }
     }
-    return digits_to_int(tag.substring(start, tag.length()))
+    return digits_to_int(tag.byte_slice(start, tag.byte_len()))
 }
 
 // After an error mid-exchange, read until ReadyForQuery so the connection can be
@@ -580,7 +580,7 @@ fun read_query_result_tracking(stream: TcpStream, parse: ParseState) -> Result[Q
             drain_until_ready(stream)
             return Err(perr)
         } else if msg.mtype == 90 {
-            if msg.payload.length() != 1 {
+            if msg.payload.byte_len() != 1 {
                 return Err(error_kind("postgres", "malformed ReadyForQuery message"))
             }
             done = true
@@ -600,7 +600,7 @@ fun read_query_result_tracking(stream: TcpStream, parse: ParseState) -> Result[Q
 }
 
 fun authentication_method(payload: str) -> Result[int, Error] {
-    if payload.length() < 4 {
+    if payload.byte_len() < 4 {
         return Err(error_kind("postgres", "malformed AuthenticationRequest message"))
     }
     return Ok(read_int32_be(payload, 0))
@@ -637,12 +637,12 @@ fun authenticate(stream: TcpStream, password: str) -> Result[SessionInfo, Error]
                 server_version = status.value
             }
         } else if msg.mtype == 75 {
-            if msg.payload.length() != 8 {
+            if msg.payload.byte_len() != 8 {
                 return Err(error_kind("postgres", "malformed BackendKeyData message"))
             }
             backend_pid = read_int32_be(msg.payload, 0)
         } else if msg.mtype == 90 {
-            if msg.payload.length() != 1 {
+            if msg.payload.byte_len() != 1 {
                 return Err(error_kind("postgres", "malformed ReadyForQuery message"))
             }
             done = true

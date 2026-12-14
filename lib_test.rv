@@ -43,14 +43,14 @@ fun test_big_endian_integers_round_trip() {
 fun test_typed_message_frame() {
     let packet = frame("Q", "SELECT 1".concat(chr(0)))
     assert_eq_int(__str_byte_at(packet, 0), 81)
-    assert_eq_int(read_int32_be(packet, 1), packet.length() - 1)
-    assert_eq_str(packet.substring(5, packet.length() - 1), "SELECT 1")
-    assert_eq_int(__str_byte_at(packet, packet.length() - 1), 0)
+    assert_eq_int(read_int32_be(packet, 1), packet.byte_len() - 1)
+    assert_eq_str(packet.byte_slice(5, packet.byte_len() - 1), "SELECT 1")
+    assert_eq_int(__str_byte_at(packet, packet.byte_len() - 1), 0)
 }
 
 fun test_startup_message_contains_protocol_and_parameters() {
     let packet = startup_message("raven", "ravendb")
-    assert_eq_int(read_int32_be(packet, 0), packet.length())
+    assert_eq_int(read_int32_be(packet, 0), packet.byte_len())
     assert_eq_int(read_int32_be(packet, 4), 196608)
     assert_true(packet.contains("user".concat(chr(0)).concat("raven").concat(chr(0))))
     assert_true(packet.contains("database".concat(chr(0)).concat("ravendb").concat(chr(0))))

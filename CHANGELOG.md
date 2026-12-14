@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0 - 2026-12-14
+
+- Built and tested with Raven 3.11.0; requires Raven 3.11.0 or newer.
+- Message framing and parsing measure and cut with `byte_len` and `byte_slice`, since `length` and `substring` now count characters. Non-ASCII queries, parameters and results keep their exact bytes.
+
 ## 0.5.0 - 2026-12-06
 
 - Built and tested with Raven 3.9.0; requires Raven 3.9.0 or newer.
