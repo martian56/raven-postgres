@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0 - 2026-12-15
+
+- Built and tested with Raven 3.13.0. No code changes were needed.
+
 ## 0.7.0 - 2026-12-15
 
 - Built and tested with Raven 3.12.0. No code changes were needed.
