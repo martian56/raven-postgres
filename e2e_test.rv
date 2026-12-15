@@ -1,6 +1,6 @@
 from std.env import get_env_or, has_env
 import std.string
-from std.test import assert_eq_int, assert_eq_str, assert_msg, assert_true
+from std.test import assert_eq_int, assert_eq_str, assert_msg, assert_true, skip
 from "./lib" import chr, connect, Connection
 
 fun e2e_enabled() -> bool {
@@ -46,7 +46,7 @@ fun repeated_text(value: str, target_length: int) -> str {
 
 fun test_e2e_connect_and_server_metadata() {
     if not e2e_enabled() {
-        return
+        skip("set RAVEN_POSTGRES_E2E=1 to run against a PostgreSQL server")
     }
     let conn = open_test_db()
     assert_true(conn.server_version.length() > 0)
@@ -61,7 +61,7 @@ fun test_e2e_connect_and_server_metadata() {
 
 fun test_e2e_wrong_password_returns_postgres_error() {
     if not e2e_enabled() {
-        return
+        skip("set RAVEN_POSTGRES_E2E=1 to run against a PostgreSQL server")
     }
     match connect(
         get_env_or("RAVEN_POSTGRES_HOST", "127.0.0.1"),
@@ -83,7 +83,7 @@ fun test_e2e_wrong_password_returns_postgres_error() {
 
 fun test_e2e_unknown_database_returns_postgres_error() {
     if not e2e_enabled() {
-        return
+        skip("set RAVEN_POSTGRES_E2E=1 to run against a PostgreSQL server")
     }
     match connect(
         get_env_or("RAVEN_POSTGRES_HOST", "127.0.0.1"),
@@ -102,7 +102,7 @@ fun test_e2e_unknown_database_returns_postgres_error() {
 
 fun test_e2e_create_insert_and_select_rows() {
     if not e2e_enabled() {
-        return
+        skip("set RAVEN_POSTGRES_E2E=1 to run against a PostgreSQL server")
     }
     let conn = open_test_db()
     let _ = must(conn.execute("DROP TABLE IF EXISTS raven_postgres_basic"))
@@ -131,7 +131,7 @@ fun test_e2e_create_insert_and_select_rows() {
 
 fun test_e2e_parameters_cannot_change_sql_syntax() {
     if not e2e_enabled() {
-        return
+        skip("set RAVEN_POSTGRES_E2E=1 to run against a PostgreSQL server")
     }
     let conn = open_test_db()
     let _ = must(conn.execute("DROP TABLE IF EXISTS raven_postgres_params"))
@@ -156,7 +156,7 @@ fun test_e2e_parameters_cannot_change_sql_syntax() {
 
 fun test_e2e_null_and_empty_string_remain_distinct() {
     if not e2e_enabled() {
-        return
+        skip("set RAVEN_POSTGRES_E2E=1 to run against a PostgreSQL server")
     }
     let conn = open_test_db()
     let _ = must(conn.execute("DROP TABLE IF EXISTS raven_postgres_nulls"))
@@ -186,7 +186,7 @@ fun test_e2e_null_and_empty_string_remain_distinct() {
 
 fun test_e2e_connection_recovers_after_sql_error() {
     if not e2e_enabled() {
-        return
+        skip("set RAVEN_POSTGRES_E2E=1 to run against a PostgreSQL server")
     }
     let conn = open_test_db()
     match conn.query("SELECT * FROM raven_postgres_table_that_does_not_exist") {
@@ -203,7 +203,7 @@ fun test_e2e_connection_recovers_after_sql_error() {
 
 fun test_e2e_insert_returning_and_affected_rows() {
     if not e2e_enabled() {
-        return
+        skip("set RAVEN_POSTGRES_E2E=1 to run against a PostgreSQL server")
     }
     let conn = open_test_db()
     let _ = must(conn.execute("DROP TABLE IF EXISTS raven_postgres_counts"))
@@ -228,7 +228,7 @@ fun test_e2e_insert_returning_and_affected_rows() {
 
 fun test_e2e_transaction_rollback() {
     if not e2e_enabled() {
-        return
+        skip("set RAVEN_POSTGRES_E2E=1 to run against a PostgreSQL server")
     }
     let conn = open_test_db()
     let _ = must(conn.execute("DROP TABLE IF EXISTS raven_postgres_rollback"))
@@ -246,7 +246,7 @@ fun test_e2e_transaction_rollback() {
 
 fun test_e2e_transaction_commit() {
     if not e2e_enabled() {
-        return
+        skip("set RAVEN_POSTGRES_E2E=1 to run against a PostgreSQL server")
     }
     let conn = open_test_db()
     let _ = must(conn.execute("DROP TABLE IF EXISTS raven_postgres_commit"))
@@ -261,7 +261,7 @@ fun test_e2e_transaction_commit() {
 
 fun test_e2e_duplicate_key_error_keeps_connection_usable() {
     if not e2e_enabled() {
-        return
+        skip("set RAVEN_POSTGRES_E2E=1 to run against a PostgreSQL server")
     }
     let conn = open_test_db()
     let _ = must(conn.execute("DROP TABLE IF EXISTS raven_postgres_unique"))
@@ -281,7 +281,7 @@ fun test_e2e_duplicate_key_error_keeps_connection_usable() {
 
 fun test_e2e_scalar_types_are_returned_as_text() {
     if not e2e_enabled() {
-        return
+        skip("set RAVEN_POSTGRES_E2E=1 to run against a PostgreSQL server")
     }
     let conn = open_test_db()
     let result = must(
@@ -299,7 +299,7 @@ fun test_e2e_scalar_types_are_returned_as_text() {
 
 fun test_e2e_empty_result_retains_column_names() {
     if not e2e_enabled() {
-        return
+        skip("set RAVEN_POSTGRES_E2E=1 to run against a PostgreSQL server")
     }
     let conn = open_test_db()
     let result = must(conn.query("SELECT 1 AS item_id, 'label'::text AS label WHERE FALSE"))
@@ -312,7 +312,7 @@ fun test_e2e_empty_result_retains_column_names() {
 
 fun test_e2e_unicode_round_trip() {
     if not e2e_enabled() {
-        return
+        skip("set RAVEN_POSTGRES_E2E=1 to run against a PostgreSQL server")
     }
     let conn = open_test_db()
     let _ = must(conn.execute("DROP TABLE IF EXISTS raven_postgres_unicode"))
@@ -327,7 +327,7 @@ fun test_e2e_unicode_round_trip() {
 
 fun test_e2e_large_parameter_and_result_round_trip() {
     if not e2e_enabled() {
-        return
+        skip("set RAVEN_POSTGRES_E2E=1 to run against a PostgreSQL server")
     }
     let conn = open_test_db()
     let _ = must(conn.execute("DROP TABLE IF EXISTS raven_postgres_large"))
@@ -349,7 +349,7 @@ fun test_e2e_large_parameter_and_result_round_trip() {
 
 fun test_e2e_many_rows_preserve_order_and_boundaries() {
     if not e2e_enabled() {
-        return
+        skip("set RAVEN_POSTGRES_E2E=1 to run against a PostgreSQL server")
     }
     let conn = open_test_db()
     let result = must(
@@ -366,7 +366,7 @@ fun test_e2e_many_rows_preserve_order_and_boundaries() {
 
 fun test_e2e_separate_connections_observe_committed_writes() {
     if not e2e_enabled() {
-        return
+        skip("set RAVEN_POSTGRES_E2E=1 to run against a PostgreSQL server")
     }
     let writer = open_test_db()
     let reader = open_test_db()
@@ -382,7 +382,7 @@ fun test_e2e_separate_connections_observe_committed_writes() {
 
 fun test_e2e_typed_parameter_coercion() {
     if not e2e_enabled() {
-        return
+        skip("set RAVEN_POSTGRES_E2E=1 to run against a PostgreSQL server")
     }
     let conn = open_test_db()
     let result = must(
@@ -399,7 +399,7 @@ fun test_e2e_typed_parameter_coercion() {
 
 fun test_e2e_optional_parameter_in_query() {
     if not e2e_enabled() {
-        return
+        skip("set RAVEN_POSTGRES_E2E=1 to run against a PostgreSQL server")
     }
     let conn = open_test_db()
     let params: list[Option[str]] = [None, Some("present")]
@@ -416,7 +416,7 @@ fun test_e2e_optional_parameter_in_query() {
 
 fun test_e2e_parameter_error_keeps_connection_usable() {
     if not e2e_enabled() {
-        return
+        skip("set RAVEN_POSTGRES_E2E=1 to run against a PostgreSQL server")
     }
     let conn = open_test_db()
     match conn.query_params("SELECT $1::integer", ["not-an-integer"]) {
@@ -429,7 +429,7 @@ fun test_e2e_parameter_error_keeps_connection_usable() {
 
 fun test_e2e_copy_streams_are_rejected_without_losing_connection() {
     if not e2e_enabled() {
-        return
+        skip("set RAVEN_POSTGRES_E2E=1 to run against a PostgreSQL server")
     }
     let conn = open_test_db()
     let _ = must(conn.execute("DROP TABLE IF EXISTS raven_postgres_copy"))
@@ -454,7 +454,7 @@ fun test_e2e_copy_streams_are_rejected_without_losing_connection() {
 
 fun test_e2e_multiple_row_results_are_rejected_and_drained() {
     if not e2e_enabled() {
-        return
+        skip("set RAVEN_POSTGRES_E2E=1 to run against a PostgreSQL server")
     }
     let conn = open_test_db()
     match conn.query("SELECT 1; SELECT 2") {
@@ -467,7 +467,7 @@ fun test_e2e_multiple_row_results_are_rejected_and_drained() {
 
 fun test_e2e_nul_inputs_fail_cleanly_and_connection_recovers() {
     if not e2e_enabled() {
-        return
+        skip("set RAVEN_POSTGRES_E2E=1 to run against a PostgreSQL server")
     }
     let conn = open_test_db()
     let nul = chr(0)
@@ -486,7 +486,7 @@ fun test_e2e_nul_inputs_fail_cleanly_and_connection_recovers() {
 
 fun test_e2e_statement_cache_reuses_prepared_statements() {
     if not e2e_enabled() {
-        return
+        skip("set RAVEN_POSTGRES_E2E=1 to run against a PostgreSQL server")
     }
     let conn = open_test_db()
     for i in range(5) {
@@ -501,7 +501,7 @@ fun test_e2e_statement_cache_reuses_prepared_statements() {
 
 fun test_e2e_statement_cache_keeps_statement_after_bind_error() {
     if not e2e_enabled() {
-        return
+        skip("set RAVEN_POSTGRES_E2E=1 to run against a PostgreSQL server")
     }
     let conn = open_test_db()
     match conn.query_params("SELECT $1::int AS n", ["not a number"]) {
@@ -516,7 +516,7 @@ fun test_e2e_statement_cache_keeps_statement_after_bind_error() {
 
 fun test_e2e_statement_cache_survives_schema_change_and_deallocate() {
     if not e2e_enabled() {
-        return
+        skip("set RAVEN_POSTGRES_E2E=1 to run against a PostgreSQL server")
     }
     let conn = open_test_db()
     must(conn.execute("DROP TABLE IF EXISTS raven_pg_cache"))
@@ -535,7 +535,7 @@ fun test_e2e_statement_cache_survives_schema_change_and_deallocate() {
 
 fun test_e2e_statement_cache_can_be_disabled() {
     if not e2e_enabled() {
-        return
+        skip("set RAVEN_POSTGRES_E2E=1 to run against a PostgreSQL server")
     }
     let conn = open_test_db()
     conn.set_statement_cache(false)
